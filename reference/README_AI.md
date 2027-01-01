@@ -10,7 +10,7 @@ This repository folder is a reproducible technical handoff for integrating the u
 - `LICENSES.md`: license and provenance reminder.
 
 ## Verified outcome
-The full APK measured 78,350,738 bytes (74.72 MiB). The selective-assets APK measured 6,462,727 bytes (6.16 MiB), a 91.75% reduction. The full APK contained 75 SFCompose shard files totalling 75,658,190 uncompressed bytes. The selective APK contains three SFCompose files totalling 11,954 bytes. Its DEX remained 1,634,952 bytes, and its native libraries remain packaged for four ABIs. The ARM64 native library `libglasmio_liquid_menu_sdf.so` remains present.
+The full APK measured 78,350,738 bytes (74.72 MiB). The selective-assets APK measured 6,462,847 bytes (6.16 MiB), a 91.75% reduction. The full APK contained 75 SFCompose shard files totalling 75,658,190 uncompressed bytes. The selective APK contains three SFCompose files totalling 11,954 bytes. Its DEX remained 1,634,952 bytes, and its native libraries remain packaged for four ABIs. The ARM64 native library `libglasmio_liquid_menu_sdf.so` remains present.
 
 The selective build did not remove the `glasmio-icons` Gradle module. It narrowed the SFCompose asset packager's source roots to `glasmio-core`, `glasmio-glass`, and the host app. This works for the icon-free probe app. It is not a universal safe setting for apps that request symbols dynamically.
 

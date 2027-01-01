@@ -64,7 +64,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p bundle/test-app bundle/reference bundle/results
-          cp -a Tryglass/app Tryglass/gradle Tryglass/*.gradle.kts Tryglass/gradle.properties Tryglass/README.md bundle/test-app/
+          cp -a Tryglass/app Tryglass/*.gradle.kts Tryglass/gradle.properties Tryglass/README.md Tryglass/.github bundle/test-app/
           cp -a Tryglass/reference/. bundle/reference/
           cp -a upstream-Glasmio-pristine bundle/upstream-Glasmio
           cp Tryglass/app/build/outputs/apk/release/app-release.apk bundle/results/GlasmioGlassTest-selective-release.apk

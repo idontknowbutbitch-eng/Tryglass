@@ -6,7 +6,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.ViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
 
 class IkKeyboardService : InputMethodService() {
     private var imeLifecycleOwner: ImeLifecycleOwner? = null
@@ -15,7 +15,7 @@ class IkKeyboardService : InputMethodService() {
         val owner = ImeLifecycleOwner()
         imeLifecycleOwner = owner
         val composeView = ComposeView(this)
-        ViewTreeLifecycleOwner.set(composeView, owner)
+        composeView.setViewTreeLifecycleOwner(owner)
         owner.start()
         composeView.setContent {
             IkKeyboard(

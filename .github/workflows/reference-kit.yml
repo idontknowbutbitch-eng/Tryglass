@@ -63,8 +63,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p bundle/test-app bundle/reference bundle/results
-          cp -a Tryglass/app Tryglass/*.gradle.kts Tryglass/gradle.properties Tryglass/README.md Tryglass/.github bundle/test-app/
+          mkdir -p bundle/test-app/app bundle/reference bundle/results
+          cp -a Tryglass/app/src bundle/test-app/app/
+          cp Tryglass/app/build.gradle.kts Tryglass/app/proguard-rules.pro bundle/test-app/app/
+          cp Tryglass/*.gradle.kts Tryglass/gradle.properties Tryglass/README.md bundle/test-app/
           cp -a Tryglass/reference/. bundle/reference/
           cp -a upstream-Glasmio-pristine bundle/upstream-Glasmio
           cp Tryglass/app/build/outputs/apk/release/app-release.apk bundle/results/GlasmioGlassTest-selective-release.apk
@@ -95,7 +97,7 @@ jobs:
           Path("bundle/results/build-metadata.json").write_text(json.dumps(report, indent=2) + "\n")
           print(json.dumps(report, indent=2))
           PY
-          (cd bundle && find . -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+          (cd bundle && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
           zip -qr Glasmio-Android-Reference-Kit.zip bundle
           ls -lh Glasmio-Android-Reference-Kit.zip
       - name: Upload self-contained ZIP

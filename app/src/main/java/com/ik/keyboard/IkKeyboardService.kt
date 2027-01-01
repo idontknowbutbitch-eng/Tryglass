@@ -1,24 +1,34 @@
 package com.ik.keyboard
 
 import android.inputmethodservice.InputMethodService
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.KeyEvent
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 
+/**
+ * Compose normally receives lifecycle and saved-state owners from an Activity.
+ * An InputMethodService is not an Activity, so the IME view must provide them.
+ */
 class IkKeyboardService : InputMethodService() {
     private var imeLifecycleOwner: ImeLifecycleOwner? = null
 
     override fun onEvaluateInputViewShown(): Boolean = true
 
     override fun onCreateInputView(): View {
-        val owner = ImeLifecycleOwner()
         imeLifecycleOwner?.destroy()
+
+        val owner = ImeLifecycleOwner()
         imeLifecycleOwner = owner
+        owner.create()
 
         val height = (286 * resources.displayMetrics.density).toInt()
         return ComposeView(this).apply {
@@ -27,11 +37,16 @@ class IkKeyboardService : InputMethodService() {
                 height
             )
             minimumHeight = height
+
+            // Install both owners before Compose content is set.
             setViewTreeLifecycleOwner(owner)
-            owner.start()
+            setViewTreeSavedStateRegistryOwner(owner)
+
             setContent {
                 IkKeyboard(
-                    onText = { value -> currentInputConnection?.commitText(value, 1) },
+                    onText = { value ->
+                        currentInputConnection?.commitText(value, 1)
+                    },
                     onDelete = {
                         currentInputConnection?.deleteSurroundingText(1, 0)
                     },
@@ -42,8 +57,12 @@ class IkKeyboardService : InputMethodService() {
                             if (action != 0) {
                                 connection.performEditorAction(action)
                             } else {
-                                connection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
-                                connection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+                                connection.sendKeyEvent(
+                                    KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER)
+                                )
+                                connection.sendKeyEvent(
+                                    KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER)
+                                )
                             }
                         }
                     }
@@ -52,27 +71,65 @@ class IkKeyboardService : InputMethodService() {
         }
     }
 
+    override fun onStartInputView(info: android.view.inputmethod.EditorInfo?, restarting: Boolean) {
+        super.onStartInputView(info, restarting)
+        imeLifecycleOwner?.resume()
+    }
+
+    override fun onFinishInputView(finishingInput: Boolean) {
+        imeLifecycleOwner?.pause()
+        super.onFinishInputView(finishingInput)
+    }
+
     override fun onDestroy() {
         imeLifecycleOwner?.destroy()
         imeLifecycleOwner = null
         super.onDestroy()
     }
 
-    private class ImeLifecycleOwner : LifecycleOwner {
-        private val registry = LifecycleRegistry(this)
-        override val lifecycle: Lifecycle get() = registry
+    private class ImeLifecycleOwner : LifecycleOwner, SavedStateRegistryOwner {
+        private val lifecycleRegistry = LifecycleRegistry(this)
+        private val savedStateController = SavedStateRegistryController.create(this)
 
-        fun start() {
-            registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
-            registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
-            registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        override val lifecycle: Lifecycle
+            get() = lifecycleRegistry
+
+        override val savedStateRegistry: SavedStateRegistry
+            get() = savedStateController.savedStateRegistry
+
+        init {
+            savedStateController.performAttach()
+            savedStateController.performRestore(null)
+        }
+
+        fun create() {
+            if (lifecycleRegistry.currentState == Lifecycle.State.INITIALIZED) {
+                lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+            }
+        }
+
+        fun resume() {
+            if (lifecycleRegistry.currentState == Lifecycle.State.CREATED) {
+                lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+            }
+            if (lifecycleRegistry.currentState == Lifecycle.State.STARTED) {
+                lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+            }
+        }
+
+        fun pause() {
+            if (lifecycleRegistry.currentState == Lifecycle.State.RESUMED) {
+                lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+            }
+            if (lifecycleRegistry.currentState == Lifecycle.State.STARTED) {
+                lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+            }
         }
 
         fun destroy() {
-            if (registry.currentState != Lifecycle.State.DESTROYED) {
-                registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
-                registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
-                registry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+            pause()
+            if (lifecycleRegistry.currentState != Lifecycle.State.DESTROYED) {
+                lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
             }
         }
     }

@@ -1,0 +1,105 @@
+name: Package Glasmio Android Reference Kit
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  reference-kit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Tryglass reference branch
+        uses: actions/checkout@v4
+        with:
+          ref: glasmio-reference-kit
+          path: Tryglass
+      - name: Check out pinned upstream Glasmio source
+        uses: actions/checkout@v4
+        with:
+          repository: NEORUAA/Glasmio
+          ref: ee1e02054de7e70339ee43f25a3efb5885c18350
+          path: upstream/Glasmio
+      - name: Apply selective SFCompose source-scan patch for this probe only
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("upstream/Glasmio/glasmio-icons/build.gradle.kts")
+          s = p.read_text()
+          old = '''val componentSources = rootProject.subprojects.filter { it.name.startsWith("glasmio-") }
+              .map { it.file("src/main") }'''
+          new = '''val componentSources = listOf(
+              rootProject.project(":glasmio-core").file("src/main"),
+              rootProject.project(":glasmio-glass").file("src/main"),
+          )'''
+          if old not in s:
+              raise SystemExit("Upstream source changed: expected componentSources block was not found.")
+          p.write_text(s.replace(old, new))
+          PY
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-37.1 build-tools;36.0.0'
+      - name: Build selective Release APK
+        working-directory: Tryglass
+        run: gradle --no-daemon :app:assembleRelease -Pglasmio.sfcompose.sourceRoots="$GITHUB_WORKSPACE/Tryglass/app/src/main"
+      - name: Assemble one self-contained reference ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p bundle/test-app bundle/reference bundle/results
+          cp -a Tryglass/app Tryglass/gradle Tryglass/*.gradle.kts Tryglass/gradle.properties Tryglass/README.md bundle/test-app/
+          cp -a Tryglass/reference/. bundle/reference/
+          cp -a upstream/Glasmio bundle/upstream-Glasmio
+          cp Tryglass/app/build/outputs/apk/release/app-release.apk bundle/results/GlasmioGlassTest-selective-release.apk
+          python3 - <<'PY'
+          import hashlib, json, zipfile
+          from pathlib import Path
+          apk = Path("bundle/results/GlasmioGlassTest-selective-release.apk")
+          data = apk.read_bytes()
+          with zipfile.ZipFile(apk) as z:
+              infos = z.infolist()
+              sf = [x for x in infos if x.filename.startswith("assets/glasmio/sfcompose/")]
+              dex = next((x.file_size for x in infos if x.filename == "classes.dex"), 0)
+              libs = [x.filename for x in infos if x.filename.startswith("lib/") and x.filename.endswith(".so")]
+              sf_bytes = sum(x.file_size for x in sf)
+          report = {
+            "upstream_repository": "https://github.com/NEORUAA/Glasmio",
+            "upstream_commit": "ee1e02054de7e70339ee43f25a3efb5885c18350",
+            "upstream_version": "0.1.8",
+            "apk_bytes": len(data),
+            "apk_sha256": hashlib.sha256(data).hexdigest(),
+            "sfcompose_asset_files": len(sf),
+            "sfcompose_uncompressed_bytes": sf_bytes,
+            "classes_dex_bytes": dex,
+            "native_libraries": libs,
+            "abi_count": len({x.split("/")[1] for x in libs}),
+            "note": "Selective symbol assets build; this does not remove the glasmio-icons module."
+          }
+          Path("bundle/results/build-metadata.json").write_text(json.dumps(report, indent=2) + "\n")
+          print(json.dumps(report, indent=2))
+          PY
+          (cd bundle && find . -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+          zip -qr Glasmio-Android-Reference-Kit.zip bundle
+          ls -lh Glasmio-Android-Reference-Kit.zip
+      - name: Upload self-contained ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Glasmio-Android-Reference-Kit
+          path: Glasmio-Android-Reference-Kit.zip
+          if-no-files-found: error
+          retention-days: 14

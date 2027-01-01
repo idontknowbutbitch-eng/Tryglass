@@ -2,6 +2,7 @@ package com.ik.keyboard
 
 import android.inputmethodservice.InputMethodService
 import android.view.View
+import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -11,23 +12,31 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 class IkKeyboardService : InputMethodService() {
     private var imeLifecycleOwner: ImeLifecycleOwner? = null
 
+    override fun onEvaluateInputViewShown(): Boolean = true
+
     override fun onCreateInputView(): View {
         val owner = ImeLifecycleOwner()
         imeLifecycleOwner = owner
-        val composeView = ComposeView(this)
-        composeView.setViewTreeLifecycleOwner(owner)
-        owner.start()
-        composeView.setContent {
-            IkKeyboard(
-                onText = { currentInputConnection?.commitText(it, 1) },
-                onDelete = { currentInputConnection?.deleteSurroundingText(1, 0) },
-                onEnter = {
-                    currentInputConnection?.sendKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER))
-                    currentInputConnection?.sendKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER))
-                }
+
+        return ComposeView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (280 * resources.displayMetrics.density).toInt()
             )
+            minimumHeight = (280 * resources.displayMetrics.density).toInt()
+            setViewTreeLifecycleOwner(owner)
+            owner.start()
+            setContent {
+                IkKeyboard(
+                    onText = { currentInputConnection?.commitText(it, 1) },
+                    onDelete = { currentInputConnection?.deleteSurroundingText(1, 0) },
+                    onEnter = {
+                        currentInputConnection?.sendKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER))
+                        currentInputConnection?.sendKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER))
+                    }
+                )
+            }
         }
-        return composeView
     }
 
     override fun onDestroy() {

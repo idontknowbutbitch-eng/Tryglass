@@ -30,6 +30,15 @@ class IkKeyboardService : InputMethodService() {
         imeLifecycleOwner = owner
         owner.create()
 
+        // The IME is hosted in a Dialog-backed window. Some Glasmio internals
+        // resolve ViewTree owners from the window's parentPanel, not from the
+        // ComposeView itself, so install the owners on the window decor BEFORE
+        // InputMethodService attaches the returned input view.
+        getWindow()?.window?.decorView?.let { decor ->
+            decor.setViewTreeLifecycleOwner(owner)
+            decor.setViewTreeSavedStateRegistryOwner(owner)
+        }
+
         val height = (286 * resources.displayMetrics.density).toInt()
         return ComposeView(this).apply {
             layoutParams = ViewGroup.LayoutParams(

@@ -1,5 +1,7 @@
 package com.ik.keyboard
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -22,17 +24,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import java.io.File
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val crashFile = File(filesDir, "ik-last-crash.txt")
+        val crashReport = crashFile.takeIf { it.exists() }?.readText().orEmpty()
         setContent {
             MaterialTheme {
                 SetupScreen(
+                    crashReport = crashReport,
                     onOpenSettings = { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) },
                     onShowPicker = {
                         (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
                             .showInputMethodPicker()
+                    },
+                    onCopyCrash = {
+                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("ik. crash report", crashReport))
                     }
                 )
             }
@@ -41,7 +51,12 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun SetupScreen(onOpenSettings: () -> Unit, onShowPicker: () -> Unit) {
+private fun SetupScreen(
+    crashReport: String,
+    onOpenSettings: () -> Unit,
+    onShowPicker: () -> Unit,
+    onCopyCrash: () -> Unit
+) {
     Column(
         Modifier.fillMaxSize().background(Color(0xFF101116)).padding(24.dp),
         verticalArrangement = Arrangement.Center
@@ -59,5 +74,13 @@ private fun SetupScreen(onOpenSettings: () -> Unit, onShowPicker: () -> Unit) {
             color = Color(0xFF8E91A0),
             style = MaterialTheme.typography.bodySmall
         )
+        if (crashReport.isNotBlank()) {
+            Spacer(Modifier.height(24.dp))
+            Text("A crash report was captured.", color = Color(0xFFFFC66D))
+            Spacer(Modifier.height(8.dp))
+            Button(onClick = onCopyCrash, modifier = Modifier.fillMaxWidth()) {
+                Text("Copy crash report")
+            }
+        }
     }
 }

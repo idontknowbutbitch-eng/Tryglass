@@ -25,11 +25,8 @@ class IkKeyboardService : InputMethodService() {
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(Color.rgb(19, 29, 45), Color.rgb(40, 37, 59), Color.rgb(18, 31, 43))
             ).apply { cornerRadius = dp(18).toFloat() }
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(286)
-            )
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(286))
         }
-
         val brand = TextView(this).apply {
             text = "ik.     ✦"
             setTextColor(Color.WHITE)
@@ -73,21 +70,19 @@ class IkKeyboardService : InputMethodService() {
             setPadding(inset, 0, inset, 0)
         }
         keys.forEach { key ->
-            addKey(row, if (shifted) key.uppercase() else key, 1f) {
+            addKey(row, if (shifted) key.uppercase() else key, 1f, action = {
                 commitText(if (shifted) key.uppercase() else key)
                 if (shifted) shifted = false
-            }
+            })
         }
-        root.addView(row, LinearLayout.LayoutParams(-1, dp(48)).apply {
-            topMargin = dp(5)
-        })
+        root.addView(row, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(5) })
     }
 
     private fun addActionRow(root: LinearLayout, keys: List<String>) {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         keys.forEach { key ->
             val weight = if (key == "⇧" || key == "⌫") 1.35f else 1f
-            addKey(row, key, weight) {
+            addKey(row, key, weight, action = {
                 when (key) {
                     "⇧" -> { shifted = !shifted; setInputView(onCreateInputView()) }
                     "⌫" -> currentInputConnection?.deleteSurroundingText(1, 0)
@@ -96,7 +91,7 @@ class IkKeyboardService : InputMethodService() {
                         if (shifted) { shifted = false; setInputView(onCreateInputView()) }
                     }
                 }
-            }
+            })
         }
         root.addView(row, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(5) })
     }
@@ -105,13 +100,7 @@ class IkKeyboardService : InputMethodService() {
         addKey(row, label, weight, action, small = true)
     }
 
-    private fun addKey(
-        row: LinearLayout,
-        label: String,
-        weight: Float,
-        action: () -> Unit,
-        small: Boolean = false
-    ) {
+    private fun addKey(row: LinearLayout, label: String, weight: Float, action: () -> Unit, small: Boolean = false) {
         val key = TextView(this).apply {
             text = label
             setTextColor(Color.WHITE)
@@ -122,7 +111,7 @@ class IkKeyboardService : InputMethodService() {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = dp(11).toFloat()
                 setColor(if (small) 0x665D6A80 else 0x557F91A8)
-                setStroke(dp(1), 0x447FFFFFFF)
+                setStroke(dp(1), 0x447FFFFFFF.toInt())
             }
             isClickable = true
             isFocusable = true
@@ -139,7 +128,13 @@ class IkKeyboardService : InputMethodService() {
     }
 
     private fun sendEnter() {
-        currentInputConnection?.performEditorAction(currentInputEditorInfo?.imeOptions?.and(0xff) ?: 0)
+        val connection = currentInputConnection ?: return
+        val action = currentInputEditorInfo?.imeOptions?.and(0xff) ?: 0
+        if (action != 0) connection.performEditorAction(action)
+        else {
+            connection.sendKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER))
+            connection.sendKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER))
+        }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

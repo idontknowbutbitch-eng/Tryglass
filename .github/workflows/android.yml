@@ -29,7 +29,7 @@ jobs:
           p = Path("Glasmio/glasmio-icons/build.gradle.kts")
           s = p.read_text()
           old = '''val componentSources = rootProject.subprojects.filter { it.name.startsWith("glasmio-") }
-              .map { it.file("src/main") }'''
+    .map { it.file("src/main") }'''
           new = '''val componentSources = listOf(
               rootProject.project(":glasmio-core").file("src/main"),
               rootProject.project(":glasmio-glass").file("src/main"),

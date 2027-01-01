@@ -23,13 +23,15 @@ jobs:
         with:
           repository: NEORUAA/Glasmio
           ref: ee1e02054de7e70339ee43f25a3efb5885c18350
-          path: upstream/Glasmio
+          path: Tryglass/Glasmio
+      - name: Preserve pristine upstream source snapshot
+        run: cp -a Tryglass/Glasmio upstream-Glasmio-pristine
       - name: Apply selective SFCompose source-scan patch for this probe only
         shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("upstream/Glasmio/glasmio-icons/build.gradle.kts")
+          p = Path("Tryglass/Glasmio/glasmio-icons/build.gradle.kts")
           s = p.read_text()
           old = '''val componentSources = rootProject.subprojects.filter { it.name.startsWith("glasmio-") }
               .map { it.file("src/main") }'''
@@ -64,7 +66,7 @@ jobs:
           mkdir -p bundle/test-app bundle/reference bundle/results
           cp -a Tryglass/app Tryglass/gradle Tryglass/*.gradle.kts Tryglass/gradle.properties Tryglass/README.md bundle/test-app/
           cp -a Tryglass/reference/. bundle/reference/
-          cp -a upstream/Glasmio bundle/upstream-Glasmio
+          cp -a upstream-Glasmio-pristine bundle/upstream-Glasmio
           cp Tryglass/app/build/outputs/apk/release/app-release.apk bundle/results/GlasmioGlassTest-selective-release.apk
           python3 - <<'PY'
           import hashlib, json, zipfile

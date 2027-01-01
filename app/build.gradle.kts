@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.example.glassprobe"
-    compileSdk { version = release(37) { minorApiLevel = 1 } }
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.example.glassprobe"
         minSdk = 31

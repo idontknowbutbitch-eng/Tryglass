@@ -1,15 +1,16 @@
-# Glasmio Glass Test
+# ik.
 
-A minimal Android Compose app for testing Glasmio's Liquid Glass renderer independently of AndroidForge and iKeyx.
+An experimental Android input method with an iOS 26-inspired Liquid Glass keyboard UI, powered by the real Glasmio Compose renderer.
+
+## Current prototype
+- Android InputMethodService registered as **ik.**
+- QWERTY layout with shift, delete, numbers/symbols, comma, period, space, and enter.
+- Glasmio glass surfaces for the keyboard controls.
+- Lightweight selective SFCompose asset packaging.
+- GitHub Actions release APK build.
 
 ## Build
-GitHub Actions builds the debug APK on a hosted runner. Open the Actions tab, select **Android APK**, and run it with **Run workflow** (or push a change).
+Open the Actions tab and run **ik. keyboard APK**, or push a commit to the `ik-keyboard` branch.
 
-The app uses JDK 21, Gradle 9.6, Android SDK 37.1, and `glasmio-glass:0.1.8`.
-
-
-## CI
-Every push to `main` runs the Android APK workflow. The build artifact is retained for 7 days.
-
-
-Selective-assets experiment: this branch builds Glasmio from source and packages only the SF Symbols referenced by the glass modules and test app.
+## Notes
+This is an early test build. The current design is a first pass; sizing, actual-device IME lifecycle, input behavior, and glass rendering still need validation on a physical Android device.

@@ -26,13 +26,13 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
-      - name: Build debug APK
-        run: gradle --no-daemon :app:assembleDebug
+          packages: 'platform-tools platforms;android-37 build-tools;36.0.0'
+      - name: Build optimized release APK
+        run: gradle --no-daemon :app:assembleRelease
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: GlasmioGlassTest-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: GlasmioGlassTest-optimized-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 7
